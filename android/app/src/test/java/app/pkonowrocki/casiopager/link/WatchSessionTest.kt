@@ -60,9 +60,10 @@ class WatchSessionTest {
         assertFalse(s.keepalive())
     }
 
-    @Test fun keepaliveIsARequestFor11() = runTest {
-        val port = FakePort()
+    @Test fun keepaliveIsARequestFor11AndChecksReply() = runTest {
+        val port = FakePort(replies)
         assertTrue(WatchSession(port).keepalive())
         assertEquals(Gatt.REQUEST to listOf(0x11), port.writes.single())
+        assertFalse(WatchSession(FakePort(emptyMap())).keepalive())
     }
 }

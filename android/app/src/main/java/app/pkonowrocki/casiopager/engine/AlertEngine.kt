@@ -45,6 +45,10 @@ class AlertEngine {
     private var undo: (() -> Unit)? = null
 
     /** Why the last [decide] returned Ignore (null after a Beep). For the log: no names, only the reason. */
+    /** How many beeps the last [Decision.Beep] requested (1..3). Calls always use 1 per ring-repeat cycle. */
+    @Volatile var lastBeepCount: Int = 1
+        private set
+
     @Volatile var lastIgnoreReason: String? = null
         private set
 
@@ -59,7 +63,14 @@ class AlertEngine {
         return Decision.Ignore
     }
 
-    @Synchronized fun decide(e: IncomingEvent, s: Settings, now: LocalDateTime, nowMs: Long): Decision {
+    @Synchronized fun decide(
+        e: IncomingEvent,
+        s: Settings,
+        now: LocalDateTime,
+        nowMs: Long,
+        screenUnlocked: Boolean = false,
+        snoozed: Boolean = false,
+    ): Decision {
         val sender = normalizeName(e.sender)
         if (sender.isEmpty()) return ignore("blank-sender")
         val allowedGroup = e.isGroup && isGroupAllowed(s, e)
@@ -77,10 +88,16 @@ class AlertEngine {
             it.app == e.app && normalizeName(it.sender).let { n -> n.isNotEmpty() && n == sender }
         }
         val rule = personRule ?: when {
-            allowedGroup || appRule.mode == AppMode.EVERYONE -> Rule(e.app, e.sender, appRule.alwaysBeep)
+            allowedGroup || appRule.mode == AppMode.EVERYONE -> Rule(e.app, e.sender, appRule.alwaysBeep, appRule.beeps)
             else -> return ignore("no-rule")
         }
 
+        if (snoozed && !(rule.alwaysBeep || (e.isCall && s.quietHours.callsBypass))) {
+            return ignore("snoozed")
+        }
+        if (s.skipWhenScreenOn && screenUnlocked && !e.isCall && !rule.alwaysBeep) {
+            return ignore("screen-on")
+        }
         if (isQuiet(s.quietHours, now) && !(rule.alwaysBeep || (e.isCall && s.quietHours.callsBypass))) {
             return ignore("quiet-hours")
         }
@@ -103,6 +120,7 @@ class AlertEngine {
             }
         }
         lastIgnoreReason = null
+        lastBeepCount = if (e.isCall) 1 else rule.beeps.coerceIn(1, 3)
         return Decision.Beep
     }
 }

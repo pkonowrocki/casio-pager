@@ -8,6 +8,7 @@ data class Rule(
     val app: String,
     val sender: String,
     val alwaysBeep: Boolean = false,
+    val beeps: Int = 1,
 )
 
 /**
@@ -21,7 +22,11 @@ data class AppRule(
     val app: String,
     val mode: AppMode = AppMode.PEOPLE,
     val alwaysBeep: Boolean = false,
+    val beeps: Int = 1,
 )
+
+/** What the phone does when the watch triggers its Find Phone button (`0a 02` / `0a 00`). */
+enum class WatchButtonAction { FIND_PHONE, SNOOZE_30M, MEDIA_PLAY_PAUSE, NONE }
 
 /** A group chat that beeps for any member. Identified by the chat's title, normalized like names. */
 data class GroupRule(val app: String, val group: String)
@@ -46,6 +51,9 @@ data class Settings(
     val appRules: List<AppRule> = emptyList(), // an app with no entry here behaves as AppMode.PEOPLE
     val groupRules: List<GroupRule> = emptyList(), // group chats allowed to beep even with alertInGroups off
     val onboarded: Boolean = false, // the first-run setup screen was finished or skipped
+    val skipWhenScreenOn: Boolean = false, // do not beep on the watch while the phone is unlocked and in use
+    val notifyOnDisconnect: Boolean = false, // post a phone notification when a held link drops
+    val watchButtonAction: WatchButtonAction = WatchButtonAction.FIND_PHONE, // what Find Phone (`0a 02`) from the watch does
 ) {
     /** Diagnostics are pushed only when switched on and a server is set. */
     val lokiActive: Boolean get() = lokiEnabled && lokiUrl.isNotBlank()

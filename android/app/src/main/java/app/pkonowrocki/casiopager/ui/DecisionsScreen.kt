@@ -34,6 +34,8 @@ fun decisionLabel(outcome: String): Int = when (outcome) {
     "group" -> R.string.decision_group
     "app-off" -> R.string.decision_app_off
     "quiet-hours" -> R.string.decision_quiet
+    "screen-on" -> R.string.decision_screen_on
+    "snoozed" -> R.string.decision_snoozed
     "duplicate" -> R.string.decision_duplicate
     "throttle" -> R.string.decision_throttle
     "call-repeat-gap" -> R.string.decision_call_repeat

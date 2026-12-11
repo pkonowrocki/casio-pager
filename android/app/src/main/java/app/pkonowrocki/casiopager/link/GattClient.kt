@@ -21,7 +21,11 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 
 @SuppressLint("MissingPermission")
-class GattClient(private val ctx: Context, private val device: BluetoothDevice) : WatchPort {
+class GattClient(
+    private val ctx: Context,
+    private val device: BluetoothDevice,
+    private val onFindPhone: (Boolean) -> Unit = {},
+) : WatchPort {
     private var gatt: BluetoothGatt? = null
     private val ready = CompletableDeferred<Boolean>()
     val closed = CompletableDeferred<Int>()
@@ -67,9 +71,13 @@ class GattClient(private val ctx: Context, private val device: BluetoothDevice) 
         }
 
         private fun handle(c: BluetoothGattCharacteristic, value: ByteArray) {
+            val copy = value.copyOf()
             when (c.uuid.toString()) {
-                Gatt.DATA -> replies.trySend(value.copyOf())
-                Gatt.BULK -> bulk.trySend(value.copyOf())
+                Gatt.DATA -> {
+                    val findPhone = Replies.findPhoneEvent(copy)
+                    if (findPhone != null) onFindPhone(findPhone) else replies.trySend(copy)
+                }
+                Gatt.BULK -> bulk.trySend(copy)
             }
         }
     }

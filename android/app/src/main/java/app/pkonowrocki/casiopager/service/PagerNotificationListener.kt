@@ -1,5 +1,7 @@
 package app.pkonowrocki.casiopager.service
 
+import android.app.KeyguardManager
+import android.os.PowerManager
 import android.os.SystemClock
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
@@ -15,6 +17,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 class PagerNotificationListener : NotificationListenerService() {
@@ -39,7 +42,14 @@ class PagerNotificationListener : NotificationListenerService() {
             return
         }
         Pager.recordSeen(event)
-        val decision = Pager.engine.decide(event, Pager.settings.value, LocalDateTime.now(), SystemClock.elapsedRealtime())
+        val pm = getSystemService(PowerManager::class.java)
+        val km = getSystemService(KeyguardManager::class.java)
+        val screenUnlocked = pm?.isInteractive == true && km?.isKeyguardLocked == false
+        val decision = Pager.engine.decide(
+            event, Pager.settings.value, LocalDateTime.now(), SystemClock.elapsedRealtime(),
+            screenUnlocked = screenUnlocked,
+            snoozed = Pager.isSnoozed(),
+        )
         val why = if (decision is Decision.Ignore) " (${Pager.engine.lastIgnoreReason})" else ""
         PagerLog.i("event app=${event.app} call=${event.isCall} group=${event.isGroup} -> ${decision::class.simpleName}$why")
         if (decision !is Decision.Beep) {
@@ -47,13 +57,21 @@ class PagerNotificationListener : NotificationListenerService() {
             return
         }
         val key = sbn.key
+        val beeps = Pager.engine.lastBeepCount
         scope.launch {
             val sent = Pager.link?.alert() == true
             if (!sent) Pager.engine.beepFailed() // the watch never got it: do not let the throttle swallow a retry
-            PagerLog.i("alert app=${event.app} sent=$sent")
+            PagerLog.i("alert app=${event.app} sent=$sent beeps=$beeps")
             Pager.recordDecision(event.app, if (sent) "beep" else "no-link")
             if (sent) Pager.lastAlert.value = LastAlert(System.currentTimeMillis(), event.app)
-            if (sent && event.isCall) keepChirpingWhileRinging(key, decision)
+            if (sent && event.isCall) {
+                keepChirpingWhileRinging(key, decision)
+            } else if (sent && beeps > 1) {
+                repeat(beeps - 1) {
+                    delay(PATTERN_GAP_MS)
+                    if (Pager.link?.alert() != true) return@launch
+                }
+            }
         }
     }
 
@@ -79,5 +97,6 @@ class PagerNotificationListener : NotificationListenerService() {
 
     private companion object {
         const val MAX_REPEATS = 6
+        const val PATTERN_GAP_MS = 2_500L
     }
 }

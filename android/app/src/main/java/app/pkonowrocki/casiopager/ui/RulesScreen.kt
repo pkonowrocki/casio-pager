@@ -3,6 +3,9 @@ package app.pkonowrocki.casiopager.ui
 import app.pkonowrocki.casiopager.R
 import androidx.compose.ui.res.stringResource
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas as AndroidCanvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -11,9 +14,11 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
@@ -30,6 +35,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -143,9 +151,10 @@ private fun AppCard(
             Row(
                 Modifier.fillMaxWidth().clickable(onClick = onToggle),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Column {
+                AppIcon(app)
+                Column(Modifier.weight(1f)) {
                     Text(title, style = MaterialTheme.typography.titleMedium)
                     Text(modeSummaryText(modeSummary(appRule.mode, people.size)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
@@ -175,9 +184,18 @@ private fun ModeEditor(
         when (appRule.mode) {
             AppMode.OFF -> Hint(stringResource(R.string.hint_off))
             AppMode.EVERYONE -> {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Switch(appRule.alwaysBeep, { v -> setAppRule(app) { it.copy(alwaysBeep = v) } })
-                    Text(stringResource(R.string.also_quiet), style = MaterialTheme.typography.bodyMedium)
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Switch(appRule.alwaysBeep, { v -> setAppRule(app) { it.copy(alwaysBeep = v) } })
+                        Text(stringResource(R.string.also_quiet), style = MaterialTheme.typography.bodyMedium)
+                    }
+                    if (app != "call") {
+                        BeepCountChip(appRule.beeps) { next -> setAppRule(app) { it.copy(beeps = next) } }
+                    }
                 }
                 if (people.isNotEmpty()) Text(stringResource(R.string.own_setting), style = MaterialTheme.typography.labelLarge)
                 people.forEach { r -> PersonRow(r, onRemove) }
@@ -254,7 +272,12 @@ private fun modeSummaryText(m: ModeSummary): String {
 private fun PersonRow(r: Rule, onRemove: (Rule) -> Unit) {
     fun change(new: Rule) = Pager.update { s -> s.copy(rules = s.rules.map { if (it == r) new else it }) }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(r.sender, style = MaterialTheme.typography.titleSmall)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(r.sender, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+            if (r.app != "call") {
+                BeepCountChip(r.beeps) { next -> change(r.copy(beeps = next)) }
+            }
+        }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Switch(r.alwaysBeep, { v -> change(r.copy(alwaysBeep = v)) })
@@ -265,6 +288,42 @@ private fun PersonRow(r: Rule, onRemove: (Rule) -> Unit) {
                 onRemove(r)
             }) { Text(stringResource(R.string.remove)) }
         }
+    }
+}
+
+@Composable
+private fun BeepCountChip(beeps: Int, onChange: (Int) -> Unit) {
+    val next = if (beeps >= 3) 1 else beeps + 1
+    FilterChip(
+        selected = beeps > 1,
+        onClick = { onChange(next) },
+        label = { Text(stringResource(R.string.beeps_count, beeps)) },
+    )
+}
+
+private val KNOWN_PACKAGES = mapOf(
+    "whatsapp" to "com.whatsapp",
+    "messenger" to "com.facebook.orca",
+    "telegram" to "org.telegram.messenger",
+    "sms" to "com.google.android.apps.messaging",
+)
+
+@Composable
+private fun AppIcon(app: String) {
+    val ctx = LocalContext.current
+    val bmp: ImageBitmap? = remember(app) {
+        val pkg = KNOWN_PACKAGES[app] ?: app
+        runCatching {
+            val d = ctx.packageManager.getApplicationIcon(pkg)
+            val b = Bitmap.createBitmap(96, 96, Bitmap.Config.ARGB_8888)
+            val c = AndroidCanvas(b)
+            d.setBounds(0, 0, c.width, c.height)
+            d.draw(c)
+            b.asImageBitmap()
+        }.getOrNull()
+    }
+    if (bmp != null) {
+        Image(bmp, contentDescription = null, modifier = Modifier.size(36.dp).clip(RoundedCornerShape(8.dp)))
     }
 }
 

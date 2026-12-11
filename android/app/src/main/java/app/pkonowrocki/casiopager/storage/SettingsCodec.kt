@@ -10,7 +10,9 @@ object SettingsCodec {
     fun encode(s: Settings): String {
         val rules = JSONArray()
         s.rules.forEach {
-            rules.put(JSONObject().put("app", it.app).put("sender", it.sender).put("alwaysBeep", it.alwaysBeep))
+            val j = JSONObject().put("app", it.app).put("sender", it.sender).put("alwaysBeep", it.alwaysBeep)
+            if (it.beeps != 1) j.put("beeps", it.beeps.coerceIn(1, 3))
+            rules.put(j)
         }
         val days = JSONArray()
         s.quietHours.days.forEach { days.put(it.value) }
@@ -19,14 +21,20 @@ object SettingsCodec {
             .put("days", days).put("callsBypass", s.quietHours.callsBypass)
         val appRules = JSONArray()
         s.appRules.forEach {
-            appRules.put(JSONObject().put("app", it.app).put("mode", it.mode.name).put("alwaysBeep", it.alwaysBeep))
+            val j = JSONObject().put("app", it.app).put("mode", it.mode.name).put("alwaysBeep", it.alwaysBeep)
+            if (it.beeps != 1) j.put("beeps", it.beeps.coerceIn(1, 3))
+            appRules.put(j)
         }
         val groups = JSONArray()
         s.groupRules.forEach { groups.put(JSONObject().put("app", it.app).put("group", it.group)) }
         return JSONObject().put("rules", rules).put("groupRules", groups).put("quiet", q).put("appRules", appRules)
             .put("throttleMs", s.throttleMs).put("callRepeatMs", s.callRepeatMs)
             .put("alertInGroups", s.alertInGroups).put("watchAddress", s.watchAddress)
-            .put("lokiUrl", s.lokiUrl).put("lokiOff", s.lokiUrl.isBlank()).put("lokiEnabled", s.lokiEnabled).put("onboarded", s.onboarded).toString()
+            .put("lokiUrl", s.lokiUrl).put("lokiOff", s.lokiUrl.isBlank()).put("lokiEnabled", s.lokiEnabled)
+            .put("onboarded", s.onboarded)
+            .put("skipWhenScreenOn", s.skipWhenScreenOn)
+            .put("notifyOnDisconnect", s.notifyOnDisconnect)
+            .put("watchButtonAction", s.watchButtonAction.name).toString()
     }
 
     fun decode(text: String?): Settings = runCatching {
@@ -35,7 +43,12 @@ object SettingsCodec {
         val rules = o.optJSONArray("rules")?.let { a ->
             (0 until a.length()).map { i ->
                 val r = a.getJSONObject(i)
-                Rule(r.getString("app"), r.getString("sender"), r.optBoolean("alwaysBeep")) // an old "tone" key is ignored
+                Rule(
+                    r.getString("app"),
+                    r.getString("sender"),
+                    r.optBoolean("alwaysBeep"),
+                    r.optInt("beeps", 1).coerceIn(1, 3),
+                ) // an old "tone" key is ignored
             }
         } ?: d.rules
         val q = o.optJSONObject("quiet")?.let { j ->
@@ -51,7 +64,12 @@ object SettingsCodec {
         val appRules = o.optJSONArray("appRules")?.let { a ->
             (0 until a.length()).map { i ->
                 val r = a.getJSONObject(i)
-                AppRule(r.getString("app"), AppMode.valueOf(r.optString("mode", "PEOPLE")), r.optBoolean("alwaysBeep"))
+                AppRule(
+                    r.getString("app"),
+                    AppMode.valueOf(r.optString("mode", "PEOPLE")),
+                    r.optBoolean("alwaysBeep"),
+                    r.optInt("beeps", 1).coerceIn(1, 3),
+                )
             }
         } ?: d.appRules
         val groupRules = o.optJSONArray("groupRules")?.let { a ->
@@ -73,6 +91,10 @@ object SettingsCodec {
             groupRules = groupRules,
             // settings saved before the first-run screen existed belong to someone already set up
             onboarded = o.optBoolean("onboarded", true),
+            skipWhenScreenOn = o.optBoolean("skipWhenScreenOn", false),
+            notifyOnDisconnect = o.optBoolean("notifyOnDisconnect", false),
+            watchButtonAction = runCatching { WatchButtonAction.valueOf(o.optString("watchButtonAction", d.watchButtonAction.name)) }
+                .getOrDefault(d.watchButtonAction),
         )
     }.getOrDefault(Settings())
 

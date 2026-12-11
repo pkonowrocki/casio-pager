@@ -13,8 +13,14 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ServiceInfo
+import android.media.AudioAttributes
+import android.media.AudioManager
+import android.media.Ringtone
+import android.media.RingtoneManager
 import android.os.BatteryManager
 import android.os.IBinder
+import android.os.SystemClock
+import android.view.KeyEvent
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
@@ -22,6 +28,8 @@ import app.pkonowrocki.casiopager.Pager
 import app.pkonowrocki.casiopager.log.LokiPusher
 import app.pkonowrocki.casiopager.log.PagerLog
 import app.pkonowrocki.casiopager.model.WatchAddress
+import app.pkonowrocki.casiopager.model.WatchButtonAction
+import app.pkonowrocki.casiopager.protocol.AlarmRecord
 import app.pkonowrocki.casiopager.protocol.BasicSettings
 import app.pkonowrocki.casiopager.protocol.ConnectionSettings
 import app.pkonowrocki.casiopager.protocol.LifeLog
@@ -33,6 +41,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -42,14 +51,19 @@ class WatchLinkService : Service(), AlertSink, WatchControl {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var job: Job? = null
     @Volatile private var session: WatchSession? = null
+    @Volatile private var activeClient: GattClient? = null
     @Volatile private var pendingPassiveClient: GattClient? = null
     @Volatile private var wantDirectConnect = false
+    private val wakeSignal = Channel<Unit>(Channel.CONFLATED)
+    @Volatile private var findPhoneRingtone: Ringtone? = null
+    private var findPhoneStopJob: Job? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     private val bluetoothState = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            val state = when (intent.getIntExtra(BluetoothAdapter.EXTRA_STATE, -1)) {
+            val code = intent.getIntExtra(BluetoothAdapter.EXTRA_STATE, -1)
+            val state = when (code) {
                 BluetoothAdapter.STATE_ON -> "on"
                 BluetoothAdapter.STATE_OFF -> "off"
                 BluetoothAdapter.STATE_TURNING_ON -> "turning on"
@@ -57,6 +71,10 @@ class WatchLinkService : Service(), AlertSink, WatchControl {
                 else -> "unknown"
             }
             PagerLog.i("bluetooth adapter $state")
+            when (code) {
+                BluetoothAdapter.STATE_OFF, BluetoothAdapter.STATE_TURNING_OFF -> activeClient?.abortPending()
+                BluetoothAdapter.STATE_ON -> wakeSignal.trySend(Unit)
+            }
         }
     }
 
@@ -83,11 +101,15 @@ class WatchLinkService : Service(), AlertSink, WatchControl {
             job = scope.launch { runLoop() }
             LokiPusher.start(scope)
         } else if (appeared) {
-            val passive = pendingPassiveClient
-            if (passive != null && !passive.isConnected) {
-                PagerLog.i("presence: switching to direct connect")
+            val linkState = Pager.linkState.value
+            if (activeClient?.isConnected != true && linkState !is LinkState.Held && linkState != LinkState.Initialising) {
                 wantDirectConnect = true
-                passive.abortPending()
+                val passive = pendingPassiveClient
+                if (passive != null && !passive.isConnected) {
+                    PagerLog.i("presence: switching to direct connect")
+                    passive.abortPending()
+                }
+                wakeSignal.trySend(Unit)
             }
         }
         return START_STICKY
@@ -95,6 +117,7 @@ class WatchLinkService : Service(), AlertSink, WatchControl {
 
     override fun onDestroy() {
         PagerLog.i("service stopped")
+        stopFindPhone()
         runCatching { unregisterReceiver(bluetoothState) }
         Pager.link = null
         Pager.control = null
@@ -162,6 +185,66 @@ class WatchLinkService : Service(), AlertSink, WatchControl {
         return s.changeConnection(change).also { PagerLog.i("watch11 changed, now " + (it?.toPacket()?.toHex() ?: "FAILED")) }
     }
 
+    override suspend fun readAlarm(): AlarmRecord? {
+        val s = heldSession() ?: return null
+        return s.readAlarm().also { PagerLog.i("watch15 read " + (it?.toPacket()?.toHex() ?: "failed")) }
+    }
+
+    override suspend fun changeAlarm(change: (AlarmRecord) -> AlarmRecord): AlarmRecord? {
+        val s = heldSession() ?: return null
+        return s.changeAlarm(change).also { PagerLog.i("watch15 changed, now " + (it?.toPacket()?.toHex() ?: "FAILED")) }
+    }
+
+    private fun handleWatchButton(start: Boolean) {
+        val action = Pager.settings.value.watchButtonAction
+        PagerLog.i("watch button start=$start action=${action.name}")
+        if (!start) {
+            stopFindPhone()
+            return
+        }
+        when (action) {
+            WatchButtonAction.FIND_PHONE -> startFindPhone()
+            WatchButtonAction.SNOOZE_30M -> {
+                if (Pager.isSnoozed()) Pager.clearSnooze() else Pager.snoozeFor(30 * 60_000L)
+                scope.launch { session?.alert() }
+            }
+            WatchButtonAction.MEDIA_PLAY_PAUSE -> {
+                val am = getSystemService(AudioManager::class.java)
+                val now = SystemClock.uptimeMillis()
+                am.dispatchMediaKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, 0))
+                am.dispatchMediaKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, 0))
+            }
+            WatchButtonAction.NONE -> Unit
+        }
+    }
+
+    private fun startFindPhone() {
+        stopFindPhone()
+        runCatching {
+            val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
+                ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+            val r = RingtoneManager.getRingtone(this, uri) ?: return
+            r.audioAttributes = AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_ALARM)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build()
+            r.isLooping = true
+            r.play()
+            findPhoneRingtone = r
+            findPhoneStopJob = scope.launch {
+                delay(20_000L)
+                stopFindPhone()
+            }
+        }
+    }
+
+    private fun stopFindPhone() {
+        findPhoneStopJob?.cancel()
+        findPhoneStopJob = null
+        runCatching { findPhoneRingtone?.stop() }
+        findPhoneRingtone = null
+    }
+
     private suspend fun runLoop() {
         while (true) {
             val address = WatchAddress.parse(Pager.settings.value.watchAddress)
@@ -172,10 +255,14 @@ class WatchLinkService : Service(), AlertSink, WatchControl {
                 continue
             }
             val direct = wantDirectConnect.also { wantDirectConnect = false }
+            if (direct) delay(DIRECT_SWITCH_GAP_MS) // let Android's BT stack finish tearing down any closed GATT handle
             var client: GattClient? = null
+            var heldStartedMs: Long? = null
+            var wasLongHeld = false
             try {
                 val adapter = getSystemService(BluetoothManager::class.java).adapter
-                val c = GattClient(this, adapter.getRemoteDevice(address)).also { client = it }
+                val c = GattClient(this, adapter.getRemoteDevice(address), onFindPhone = ::handleWatchButton)
+                    .also { client = it; activeClient = it }
                 Pager.linkState.value = LinkState.Connecting
                 if (!direct) pendingPassiveClient = c
                 val connected = try {
@@ -200,6 +287,11 @@ class WatchLinkService : Service(), AlertSink, WatchControl {
                 startInForeground(if (held.staysHeld) getString(R.string.fg_linked) else getString(R.string.fg_linked_short, init.kind))
                 PagerLog.i("link held kind=${init.kind} initTimeouts=${init.timeouts}")
                 val heldSince = System.currentTimeMillis()
+                if (held.staysHeld) {
+                    heldStartedMs = heldSince
+                    wasLongHeld = true
+                    clearDisconnectNotification()
+                }
                 var lastStepsMs = heldSince // the read right after the link counts as the first one
                 if (held.staysHeld) {
                     syncSteps(s, "steps sync")
@@ -229,13 +321,18 @@ class WatchLinkService : Service(), AlertSink, WatchControl {
                 PagerLog.i("link error ${e.javaClass.simpleName}")
             } finally {
                 session = null
+                if (activeClient === client) activeClient = null
                 client?.close()
             }
             PagerLog.i("link lost")
             Pager.linkSinceMs.value = null
             Pager.linkState.value = LinkState.Lost
             startInForeground(getString(R.string.fg_lost))
-            delay(2_000)
+            if (wasLongHeld && heldStartedMs != null && Pager.settings.value.notifyOnDisconnect) {
+                val dur = System.currentTimeMillis() - heldStartedMs
+                if (dur >= DISCONNECT_MIN_HELD_MS) notifyDisconnected()
+            }
+            withTimeoutOrNull(2_000) { wakeSignal.receive() }
         }
     }
 
@@ -248,9 +345,31 @@ class WatchLinkService : Service(), AlertSink, WatchControl {
         ServiceCompat.startForeground(this, 1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
     }
 
+    private fun notifyDisconnected() {
+        val nm = getSystemService(NotificationManager::class.java)
+        nm.createNotificationChannel(
+            NotificationChannel(DISCONNECT_CHANNEL, getString(R.string.disconnect_channel_name), NotificationManager.IMPORTANCE_DEFAULT),
+        )
+        val n = NotificationCompat.Builder(this, DISCONNECT_CHANNEL)
+            .setSmallIcon(android.R.drawable.stat_sys_data_bluetooth)
+            .setContentTitle(getString(R.string.disconnect_notif_title))
+            .setContentText(getString(R.string.disconnect_notif_text))
+            .setAutoCancel(true)
+            .build()
+        nm.notify(DISCONNECT_NOTIFICATION_ID, n)
+    }
+
+    private fun clearDisconnectNotification() {
+        getSystemService(NotificationManager::class.java).cancel(DISCONNECT_NOTIFICATION_ID)
+    }
+
     companion object {
         const val ACTION_WATCH_APPEARED = "app.pkonowrocki.casiopager.WATCH_APPEARED"
         private const val CHANNEL = "link"
+        private const val DISCONNECT_CHANNEL = "disconnect"
+        private const val DISCONNECT_NOTIFICATION_ID = 2
+        private const val DIRECT_SWITCH_GAP_MS = 250L
+        private const val DISCONNECT_MIN_HELD_MS = 60_000L
         private const val KEEPALIVE_MS = 150_000L
         private const val STEPS_EVERY_MS = 20 * 60_000L // ponytail: fixed 20 min, a setting if anyone asks
     }

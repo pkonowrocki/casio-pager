@@ -102,6 +102,7 @@ fun WatchScreen() {
         }
         note?.let { if (s != null) Text(stringResource(it), style = MaterialTheme.typography.bodySmall) }
         StepsCard(held)
+        AlarmCard(held)
         TimerCard(held)
         ConnectionCard(held)
         Hint(stringResource(R.string.watch_footer))

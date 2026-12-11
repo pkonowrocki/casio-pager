@@ -210,4 +210,27 @@
     <string name="rules_more_messengers">Más mensajería</string>
     <string name="set_watch_state_paired">Emparejado</string>
     <string name="set_watch_state_not">Sin emparejar</string>
+    <string name="disconnect_channel_name">Reloj desconectado</string>
+    <string name="disconnect_notif_title">Reloj desconectado</string>
+    <string name="disconnect_notif_text">Alertas en pausa. Mantén pulsado el botón de conexión del reloj para reconectar.</string>
+    <string name="decision_screen_on">Teléfono desbloqueado</string>
+    <string name="decision_snoozed">Alertas en pausa</string>
+    <string name="set_skip_screen_on">No pitar con el teléfono desbloqueado</string>
+    <string name="set_notify_disconnect">Avisar en el teléfono si el reloj se desconecta</string>
+    <string name="set_watch_button_title">Acción del botón Find Phone del reloj</string>
+    <string name="watch_btn_find_phone">Hacer sonar el teléfono</string>
+    <string name="watch_btn_snooze">Pausar alertas 30 min</string>
+    <string name="watch_btn_media">Reproducir / Pausar</string>
+    <string name="watch_btn_none">No hacer nada</string>
+    <string name="hero_steps">Hoy: %1$d pasos</string>
+    <string name="snooze_15m">Pausa 15 min</string>
+    <string name="snooze_1h">Pausa 1 h</string>
+    <string name="snooze_active">En pausa hasta %1$s · Reanudar</string>
+    <string name="beeps_count">%1$d× pitido</string>
+    <string name="alarm_title">Alarma 1 del reloj</string>
+    <string name="alarm_set">Guardar alarma</string>
+    <string name="alarm_invalid">Horas de 0 a 23, minutos de 0 a 59.</string>
+    <string name="alarm_ok">Alarma guardada en el reloj y leída de vuelta.</string>
+    <string name="alarm_rejected">El reloj rechazó el cambio de alarma.</string>
+    <string name="alarm_hint">Lee y configura la alarma 1 directamente en el reloj.</string>
 </resources>

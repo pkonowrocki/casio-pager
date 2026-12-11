@@ -210,4 +210,27 @@
     <string name="rules_more_messengers">Autres messageries</string>
     <string name="set_watch_state_paired">Associée</string>
     <string name="set_watch_state_not">Non associée</string>
+    <string name="disconnect_channel_name">Montre déconnectée</string>
+    <string name="disconnect_notif_title">Montre déconnectée</string>
+    <string name="disconnect_notif_text">Alertes en pause. Maintenez le bouton de connexion de la montre pour reconnecter.</string>
+    <string name="decision_screen_on">Téléphone déverrouillé</string>
+    <string name="decision_snoozed">Alertes en pause</string>
+    <string name="set_skip_screen_on">Ne pas biper lorsque le téléphone est déverrouillé</string>
+    <string name="set_notify_disconnect">Notifier sur le téléphone si la montre se déconnecte</string>
+    <string name="set_watch_button_title">Action du bouton Find Phone de la montre</string>
+    <string name="watch_btn_find_phone">Faire sonner le téléphone</string>
+    <string name="watch_btn_snooze">Pause alertes 30 min</string>
+    <string name="watch_btn_media">Lecture / Pause média</string>
+    <string name="watch_btn_none">Ne rien faire</string>
+    <string name="hero_steps">Aujourd’hui : %1$d pas</string>
+    <string name="snooze_15m">Pause 15 min</string>
+    <string name="snooze_1h">Pause 1 h</string>
+    <string name="snooze_active">En pause jusqu’à %1$s · Reprendre</string>
+    <string name="beeps_count">%1$d× bip</string>
+    <string name="alarm_title">Alarme 1 de la montre</string>
+    <string name="alarm_set">Régler l’alarme</string>
+    <string name="alarm_invalid">Heures de 0 à 23, minutes de 0 à 59.</string>
+    <string name="alarm_ok">Alarme enregistrée sur la montre et relue.</string>
+    <string name="alarm_rejected">La montre a refusé la modification de l’alarme.</string>
+    <string name="alarm_hint">Lit et règle l’alarme 1 directement sur la montre.</string>
 </resources>

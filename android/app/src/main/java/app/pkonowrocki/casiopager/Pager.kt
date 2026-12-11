@@ -35,6 +35,8 @@ object Pager {
     /** The last decisions, newest first, for the "why didn't it beep?" screen. In memory only. */
     val decisions = MutableStateFlow<List<DecisionEntry>>(emptyList())
     val linkState = MutableStateFlow<LinkState>(LinkState.Idle)
+    /** If non-null and in the future, non-VIP alerts are temporarily paused until this epoch-ms timestamp. */
+    val snoozeUntilMs = MutableStateFlow<Long?>(null)
     @Volatile var link: AlertSink? = null
     @Volatile var control: WatchControl? = null
     private var store: SettingsStore? = null
@@ -50,6 +52,23 @@ object Pager {
             stepsHistory.value = it.loadSteps()
             stepsUpdatedMs.value = it.loadStepsUpdated()
         }
+    }
+
+    fun isSnoozed(nowMs: Long = System.currentTimeMillis()): Boolean {
+        val until = snoozeUntilMs.value ?: return false
+        if (nowMs >= until) {
+            snoozeUntilMs.value = null
+            return false
+        }
+        return true
+    }
+
+    fun snoozeFor(durationMs: Long, nowMs: Long = System.currentTimeMillis()) {
+        snoozeUntilMs.value = nowMs + durationMs
+    }
+
+    fun clearSnooze() {
+        snoozeUntilMs.value = null
     }
 
     @Synchronized fun update(change: (Settings) -> Settings) {

@@ -10,13 +10,17 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -34,6 +38,8 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -42,7 +48,9 @@ import app.pkonowrocki.casiopager.R
 import app.pkonowrocki.casiopager.link.LinkState
 import app.pkonowrocki.casiopager.link.WatchLinkService
 import app.pkonowrocki.casiopager.log.PagerLog
+import app.pkonowrocki.casiopager.tile.TileModel
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.launch
@@ -50,6 +58,7 @@ import kotlinx.coroutines.launch
 private val CLOCK = DateTimeFormatter.ofPattern("HH:mm").withZone(ZoneId.systemDefault())
 internal fun clock(ms: Long): String = CLOCK.format(Instant.ofEpochMilli(ms))
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun StatusScreen(setup: SetupState) {
     val ctx = LocalContext.current
@@ -57,12 +66,17 @@ fun StatusScreen(setup: SetupState) {
     val link by Pager.linkState.collectAsStateWithLifecycle()
     val since by Pager.linkSinceMs.collectAsStateWithLifecycle()
     val last by Pager.lastAlert.collectAsStateWithLifecycle()
+    val snoozeUntil by Pager.snoozeUntilMs.collectAsStateWithLifecycle()
+    val stepsHistory by Pager.stepsHistory.collectAsStateWithLifecycle()
     var testNote by remember { mutableStateOf<Int?>(null) }
 
     val items = setup.items
     val view = StatusPresenter.present(link, since?.let(::clock))
     val held = link is LinkState.Held
     val haptic = LocalHapticFeedback.current
+    val nowMs = System.currentTimeMillis()
+    val activeSnooze = snoozeUntil?.takeIf { it > nowMs }
+    val todaySteps = stepsHistory.firstOrNull { it.date == LocalDate.now(ZoneId.systemDefault()) }
 
     fun test() = scope.launch {
         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -75,21 +89,50 @@ fun StatusScreen(setup: SetupState) {
         Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        SelfCheckCard(setup.check, setup.act)
-        // the self-check already says what to do when there is no link; this card adds the detail while one is being set up or held
-        if (link is LinkState.Held || link == LinkState.Connecting || link == LinkState.Initialising) StatusCard(view)
-        last?.let {
-            Text(stringResource(R.string.status_last_alert, clock(it.atMs), appTitle(ctx, it.app)), style = MaterialTheme.typography.bodyMedium)
+        if (setup.check.problem == null && held) {
+            HeroLinkedCard(since, todaySteps?.steps, last?.let { clock(it.atMs) to appTitle(ctx, it.app) })
+        } else {
+            SelfCheckCard(setup.check, setup.act)
+            if (link == LinkState.Connecting || link == LinkState.Initialising || (link as? LinkState.Held)?.staysHeld == false) {
+                StatusCard(view)
+            }
         }
 
         Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(R.string.check_watch_title), style = MaterialTheme.typography.titleMedium)
-                OutlinedButton(enabled = held, onClick = { test() }) { Text(stringResource(R.string.test_beep)) }
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(stringResource(R.string.check_watch_title), style = MaterialTheme.typography.titleMedium)
+                    Button(enabled = held, onClick = { test() }) { Text(stringResource(R.string.test_beep)) }
+                }
                 Text(
                     stringResource(testNote ?: if (held) R.string.test_hint_linked else R.string.available_when_linked),
                     style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (activeSnooze != null) {
+                        FilterChip(
+                            selected = true,
+                            onClick = { Pager.clearSnooze() },
+                            label = { Text(stringResource(R.string.snooze_active, clock(activeSnooze))) },
+                        )
+                    } else {
+                        FilterChip(
+                            selected = false,
+                            onClick = { Pager.snoozeFor(15 * 60_000L) },
+                            label = { Text(stringResource(R.string.snooze_15m)) },
+                        )
+                        FilterChip(
+                            selected = false,
+                            onClick = { Pager.snoozeFor(60 * 60_000L) },
+                            label = { Text(stringResource(R.string.snooze_1h)) },
+                        )
+                    }
+                }
             }
         }
 
@@ -124,6 +167,43 @@ private fun levelColors(level: StatusLevel): Pair<Color, Color> {
         StatusLevel.WAITING -> if (dark) Color(0xFF5A4300) to Color(0xFFFFE9B0) else Color(0xFFFFE6A8) to Color(0xFF3D2E00)
         StatusLevel.BAD -> if (dark) Color(0xFF6B1B14) to Color(0xFFFFDAD6) else Color(0xFFFFD9D6) to Color(0xFF410002)
         StatusLevel.IDLE -> MaterialTheme.colorScheme.surfaceVariant to MaterialTheme.colorScheme.onSurfaceVariant
+    }
+}
+
+/** Single retro-inspired hero card shown when the watch is linked and everything is healthy. */
+@Composable
+private fun HeroLinkedCard(sinceMs: Long?, todaySteps: Int?, lastAlert: Pair<String, String>?) {
+    val (bg, fg) = levelColors(StatusLevel.GOOD)
+    val duration = sinceMs?.let { TileModel.held(System.currentTimeMillis() - it) }
+    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = bg, contentColor = fg)) {
+        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text("●  " + stringResource(R.string.status_linked_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                if (duration != null) {
+                    Text(duration, style = MaterialTheme.typography.titleMedium, fontFamily = FontFamily.Monospace)
+                }
+            }
+            Text(
+                if (sinceMs != null) stringResource(R.string.status_linked_hint_since, clock(sinceMs))
+                else stringResource(R.string.status_linked_hint),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                if (todaySteps != null) {
+                    Text(
+                        stringResource(R.string.hero_steps, todaySteps),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontFamily = FontFamily.Monospace,
+                    )
+                }
+                if (lastAlert != null) {
+                    Text(
+                        stringResource(R.string.status_last_alert, lastAlert.first, lastAlert.second),
+                        style = MaterialTheme.typography.labelMedium,
+                    )
+                }
+            }
+        }
     }
 }
 

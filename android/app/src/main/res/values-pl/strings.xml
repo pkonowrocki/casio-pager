@@ -212,4 +212,27 @@
     <string name="rules_more_messengers">Więcej komunikatorów</string>
     <string name="set_watch_state_paired">Sparowany</string>
     <string name="set_watch_state_not">Niesparowany</string>
+    <string name="disconnect_channel_name">Rozłączenie zegarka</string>
+    <string name="disconnect_notif_title">Zegarek rozłączony</string>
+    <string name="disconnect_notif_text">Alerty są wstrzymane. Przytrzymaj przycisk połączenia w zegarku, aby połączyć ponownie.</string>
+    <string name="decision_screen_on">Ekran telefonu był odblokowany</string>
+    <string name="decision_snoozed">Alerty są wstrzymane (drzemka)</string>
+    <string name="set_skip_screen_on">Nie piszcz, gdy telefon jest odblokowany</string>
+    <string name="set_notify_disconnect">Powiadom telefon po rozłączeniu zegarka</string>
+    <string name="set_watch_button_title">Akcja przycisku Find Phone w zegarku</string>
+    <string name="watch_btn_find_phone">Zadzwoń telefonem</string>
+    <string name="watch_btn_snooze">Pauza alertów 30 min</string>
+    <string name="watch_btn_media">Odtwórz / Pauza</string>
+    <string name="watch_btn_none">Nic nie rób</string>
+    <string name="hero_steps">Dziś: %1$d kroków</string>
+    <string name="snooze_15m">Pauza 15 min</string>
+    <string name="snooze_1h">Pauza 1 godz</string>
+    <string name="snooze_active">Pauza do %1$s · Wznów</string>
+    <string name="beeps_count">%1$d× pisk</string>
+    <string name="alarm_title">Alarm 1 w zegarku</string>
+    <string name="alarm_set">Ustaw alarm</string>
+    <string name="alarm_invalid">Godziny od 0 do 23, minuty od 0 do 59.</string>
+    <string name="alarm_ok">Alarm zapisany w zegarku i odczytany z powrotem.</string>
+    <string name="alarm_rejected">Zegarek nie przyjął zmiany alarmu.</string>
+    <string name="alarm_hint">Odczytuje i ustawia alarm 1 bezpośrednio w zegarku.</string>
 </resources>

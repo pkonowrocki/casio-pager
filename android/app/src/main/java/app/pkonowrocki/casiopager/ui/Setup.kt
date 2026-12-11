@@ -116,6 +116,10 @@ private fun pairWatch(ctx: Context, launch: (IntentSender) -> Unit) {
 
         override fun onAssociationCreated(associationInfo: AssociationInfo) {
             val address = associationInfo.deviceMacAddress?.toString()?.uppercase() ?: return
+            // clean up older associations so CompanionDeviceManager does not fire duplicate presence callbacks
+            cdm.myAssociations.filter { it.id != associationInfo.id }.forEach { old ->
+                runCatching { cdm.disassociate(old.id) }
+            }
             Pager.update { it.copy(watchAddress = address) } // from now on the app talks to this watch only
             PagerLog.i("presence: associated, observing")
             @Suppress("DEPRECATION")

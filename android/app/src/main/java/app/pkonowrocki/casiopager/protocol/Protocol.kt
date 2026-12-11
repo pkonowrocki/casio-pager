@@ -38,6 +38,14 @@ object Replies {
     /** Reply to opcode 0x10: 0 or 1 = held long-press session, 3 = auto time, 4 = short button (watch closes it). */
     fun connectionKind(p: ByteArray): Int? =
         if (p.size > 8 && opcode(p) == 0x10) p[8].toInt() and 0xFF else null
+
+    /** Unsolicited Find Phone packets from the watch: `0a 02` = start (true), `0a 00` = stop (false). */
+    fun findPhoneEvent(p: ByteArray): Boolean? =
+        if (p.size >= 2 && opcode(p) == 0x0A) when (p[1].toInt() and 0xFF) {
+            0x02 -> true
+            0x00 -> false
+            else -> null
+        } else null
 }
 
 sealed interface InitStep {

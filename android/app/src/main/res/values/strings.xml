@@ -208,4 +208,27 @@
     <string name="rules_more_messengers">More messengers</string>
     <string name="set_watch_state_paired">Paired</string>
     <string name="set_watch_state_not">Not paired</string>
+    <string name="disconnect_channel_name">Watch disconnected</string>
+    <string name="disconnect_notif_title">Watch disconnected</string>
+    <string name="disconnect_notif_text">Alerts are paused. Long-press the watch connect button to reconnect.</string>
+    <string name="decision_screen_on">Phone screen is unlocked</string>
+    <string name="decision_snoozed">Alerts are paused</string>
+    <string name="set_skip_screen_on">Do not beep while phone is unlocked</string>
+    <string name="set_notify_disconnect">Notify on phone when watch disconnects</string>
+    <string name="set_watch_button_title">Watch Find Phone button action</string>
+    <string name="watch_btn_find_phone">Ring phone</string>
+    <string name="watch_btn_snooze">Pause alerts 30 min</string>
+    <string name="watch_btn_media">Play / Pause media</string>
+    <string name="watch_btn_none">Do nothing</string>
+    <string name="hero_steps">%1$d steps today</string>
+    <string name="snooze_15m">Pause 15 min</string>
+    <string name="snooze_1h">Pause 1 h</string>
+    <string name="snooze_active">Paused until %1$s · Resume</string>
+    <string name="beeps_count">%1$d× beep</string>
+    <string name="alarm_title">Watch alarm 1</string>
+    <string name="alarm_set">Set alarm</string>
+    <string name="alarm_invalid">Hours 0 to 23, minutes 0 to 59.</string>
+    <string name="alarm_ok">Alarm saved to watch and read back.</string>
+    <string name="alarm_rejected">The watch rejected the alarm change.</string>
+    <string name="alarm_hint">Reads and writes alarm 1 directly on the watch.</string>
 </resources>

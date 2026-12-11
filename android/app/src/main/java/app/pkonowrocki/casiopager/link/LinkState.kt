@@ -1,5 +1,6 @@
 package app.pkonowrocki.casiopager.link
 
+import app.pkonowrocki.casiopager.protocol.AlarmRecord
 import app.pkonowrocki.casiopager.protocol.BasicSettings
 import app.pkonowrocki.casiopager.protocol.ConnectionSettings
 import app.pkonowrocki.casiopager.protocol.LifeLog
@@ -26,6 +27,8 @@ interface WatchControl {
     suspend fun changeTimer(change: (TimerRecord) -> TimerRecord): TimerRecord?
     suspend fun readConnection(): ConnectionSettings?
     suspend fun changeConnection(change: (ConnectionSettings) -> ConnectionSettings): ConnectionSettings?
+    suspend fun readAlarm(): AlarmRecord?
+    suspend fun changeAlarm(change: (AlarmRecord) -> AlarmRecord): AlarmRecord?
 }
 
 interface AlertSink {

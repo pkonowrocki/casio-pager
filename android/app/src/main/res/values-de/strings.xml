@@ -208,4 +208,27 @@
     <string name="rules_more_messengers">Weitere Messenger</string>
     <string name="set_watch_state_paired">Gekoppelt</string>
     <string name="set_watch_state_not">Nicht gekoppelt</string>
+    <string name="disconnect_channel_name">Uhr getrennt</string>
+    <string name="disconnect_notif_title">Uhr getrennt</string>
+    <string name="disconnect_notif_text">Alarme pausieren. Verbindungstaste der Uhr gedrückt halten zum Neuverbinden.</string>
+    <string name="decision_screen_on">Telefon war entsperrt</string>
+    <string name="decision_snoozed">Alarme sind pausiert</string>
+    <string name="set_skip_screen_on">Nicht piepen, wenn das Telefon entsperrt ist</string>
+    <string name="set_notify_disconnect">Bei Trennung der Uhr benachrichtigen</string>
+    <string name="set_watch_button_title">Aktion für Telefon-suchen-Taste der Uhr</string>
+    <string name="watch_btn_find_phone">Telefon klingeln lassen</string>
+    <string name="watch_btn_snooze">Alarme 30 Min. pausieren</string>
+    <string name="watch_btn_media">Medien Wiedergabe / Pause</string>
+    <string name="watch_btn_none">Nichts tun</string>
+    <string name="hero_steps">Heute: %1$d Schritte</string>
+    <string name="snooze_15m">Pause 15 Min.</string>
+    <string name="snooze_1h">Pause 1 Std.</string>
+    <string name="snooze_active">Pausiert bis %1$s · Fortsetzen</string>
+    <string name="beeps_count">%1$d× Piep</string>
+    <string name="alarm_title">Uhr-Wecker 1</string>
+    <string name="alarm_set">Wecker setzen</string>
+    <string name="alarm_invalid">Stunden 0 bis 23, Minuten 0 bis 59.</string>
+    <string name="alarm_ok">Wecker auf der Uhr gespeichert und zurückgelesen.</string>
+    <string name="alarm_rejected">Die Uhr hat die Weckeränderung abgelehnt.</string>
+    <string name="alarm_hint">Liest und schreibt Wecker 1 direkt auf der Uhr.</string>
 </resources>

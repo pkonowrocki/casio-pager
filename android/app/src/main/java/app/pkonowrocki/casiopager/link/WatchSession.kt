@@ -1,5 +1,6 @@
 package app.pkonowrocki.casiopager.link
 
+import app.pkonowrocki.casiopager.protocol.AlarmRecord
 import app.pkonowrocki.casiopager.protocol.BasicSettings
 import app.pkonowrocki.casiopager.protocol.ConnectionSettings
 import app.pkonowrocki.casiopager.protocol.TimerRecord
@@ -57,7 +58,8 @@ class WatchSession(
         return InitResult(kind, timeouts)
     }
 
-    suspend fun keepalive(): Boolean = port.write(Gatt.REQUEST, Packets.keepalive, true)
+    suspend fun keepalive(): Boolean =
+        port.write(Gatt.REQUEST, Packets.keepalive, true) && port.awaitReply(0x11, REPLY_TIMEOUT_MS) != null
 
     /**
      * Raw reply to opcode 0x28 ("watch condition": battery and temperature on other Casio models). On the ABL-100WE it
@@ -106,6 +108,11 @@ class WatchSession(
 
     suspend fun changeConnection(change: (ConnectionSettings) -> ConnectionSettings): ConnectionSettings? =
         changeRecord(0x11, ConnectionSettings::parse, ConnectionSettings::toPacket, change)
+
+    suspend fun readAlarm(): AlarmRecord? = readRecord(AlarmRecord.OPCODE, AlarmRecord::parse)
+
+    suspend fun changeAlarm(change: (AlarmRecord) -> AlarmRecord): AlarmRecord? =
+        changeRecord(AlarmRecord.OPCODE, AlarmRecord::parse, AlarmRecord::toPacket, change)
 
     private suspend fun <T> readRecord(op: Int, parse: (ByteArray) -> T?): T? {
         if (!port.write(Gatt.REQUEST, Packets.request(op), true)) return null
