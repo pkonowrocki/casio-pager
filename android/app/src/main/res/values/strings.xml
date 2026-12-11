@@ -231,4 +231,7 @@
     <string name="alarm_ok">Alarm saved to watch and read back.</string>
     <string name="alarm_rejected">The watch rejected the alarm change.</string>
     <string name="alarm_hint">Reads and writes alarm 1 directly on the watch.</string>
+    <string name="rules_search_hint">Search apps, people or groups…</string>
+    <string name="person_name_hint">Add person by name…</string>
+    <string name="group_name_hint">Add group chat name…</string>
 </resources>

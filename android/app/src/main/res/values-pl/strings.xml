@@ -235,4 +235,7 @@
     <string name="alarm_ok">Alarm zapisany w zegarku i odczytany z powrotem.</string>
     <string name="alarm_rejected">Zegarek nie przyjął zmiany alarmu.</string>
     <string name="alarm_hint">Odczytuje i ustawia alarm 1 bezpośrednio w zegarku.</string>
+    <string name="rules_search_hint">Szukaj aplikacji, osób lub grup…</string>
+    <string name="person_name_hint">Dodaj osobę po nazwie…</string>
+    <string name="group_name_hint">Dodaj nazwę czatu grupowego…</string>
 </resources>

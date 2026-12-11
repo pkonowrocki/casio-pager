@@ -2,7 +2,9 @@ package app.pkonowrocki.casiopager
 
 import android.content.Context
 import app.pkonowrocki.casiopager.engine.AlertEngine
+import app.pkonowrocki.casiopager.engine.normalizeName
 import app.pkonowrocki.casiopager.engine.pushDecision
+import app.pkonowrocki.casiopager.mapping.NotificationMapper
 import app.pkonowrocki.casiopager.link.AlertSink
 import app.pkonowrocki.casiopager.link.LinkState
 import app.pkonowrocki.casiopager.link.WatchControl
@@ -47,7 +49,10 @@ object Pager {
         store = SettingsStore(ctx.applicationContext).also {
             settings.value = it.load()
             seen.value = it.loadSeen()
-            seenGroups.value = it.loadSeenGroups()
+            val loadedGroups = it.loadSeenGroups()
+            val cleanedGroups = deduplicateSeenGroups(loadedGroups)
+            seenGroups.value = cleanedGroups
+            if (cleanedGroups != loadedGroups) it.saveSeenGroups(cleanedGroups)
             lastClockSyncMs.value = it.loadClockSync()
             stepsHistory.value = it.loadSteps()
             stepsUpdatedMs.value = it.loadStepsUpdated()
@@ -105,10 +110,24 @@ object Pager {
             seen.value = (listOf(s) + seen.value).take(50)
             store?.saveSeen(seen.value)
         }
-        val title = e.groupTitle ?: return
-        val g = SeenGroup(e.app, title)
-        if (g in seenGroups.value) return
+        val rawTitle = NotificationMapper.cleanGroupTitle(e.groupTitle) ?: return
+        val normTitle = normalizeName(rawTitle)
+        if (normTitle.isEmpty()) return
+        val g = SeenGroup(e.app, rawTitle)
+        if (seenGroups.value.any { it.app == g.app && normalizeName(it.group) == normTitle }) return
         seenGroups.value = (listOf(g) + seenGroups.value).take(50)
         store?.saveSeenGroups(seenGroups.value)
+    }
+
+    private fun deduplicateSeenGroups(list: List<SeenGroup>): List<SeenGroup> {
+        val seenKeys = LinkedHashSet<Pair<String, String>>()
+        val out = mutableListOf<SeenGroup>()
+        for (item in list) {
+            val cleaned = NotificationMapper.cleanGroupTitle(item.group) ?: continue
+            val norm = normalizeName(cleaned)
+            if (norm.isEmpty()) continue
+            if (seenKeys.add(item.app to norm)) out += SeenGroup(item.app, cleaned)
+        }
+        return out
     }
 }

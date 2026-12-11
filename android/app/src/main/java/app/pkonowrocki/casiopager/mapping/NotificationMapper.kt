@@ -32,6 +32,16 @@ object NotificationMapper {
         "org.telegram.messenger" to "telegram",
     )
 
+    private val GROUP_COUNT_SUFFIX = Regex("""\s*\(\d+\s+[^)]+\)\s*$""")
+
+    /** Strips trailing unread-count suffixes WhatsApp appends to group titles, e.g. "Family (14 messages)" -> "Family". */
+    fun cleanGroupTitle(raw: String?): String? {
+        val trimmed = raw?.trim().orEmpty()
+        if (trimmed.isEmpty()) return null
+        val cleaned = trimmed.replace(GROUP_COUNT_SUFFIX, "").trim()
+        return cleaned.ifEmpty { trimmed }
+    }
+
     /**
      * True for the apps with a fixed name and their own top section in the rules; any other app is still mapped, under
      * its package name. Used to log why one of the known apps' notifications was dropped.
@@ -69,7 +79,7 @@ object NotificationMapper {
             timestampMs = n.lastMessageTimeMs ?: n.postTimeMs,
             isGroup = n.isGroupConversation,
             isCall = false,
-            groupTitle = if (n.isGroupConversation) (n.conversationTitle ?: n.title)?.trim()?.takeIf { it.isNotEmpty() } else null,
+            groupTitle = if (n.isGroupConversation) cleanGroupTitle(n.conversationTitle ?: n.title) else null,
         )
     }
 }

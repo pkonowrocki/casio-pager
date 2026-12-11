@@ -233,4 +233,7 @@
     <string name="alarm_ok">Alarme enregistrée sur la montre et relue.</string>
     <string name="alarm_rejected">La montre a refusé la modification de l’alarme.</string>
     <string name="alarm_hint">Lit et règle l’alarme 1 directement sur la montre.</string>
+    <string name="rules_search_hint">Rechercher applis, contacts ou groupes…</string>
+    <string name="person_name_hint">Ajouter une personne par nom…</string>
+    <string name="group_name_hint">Ajouter un nom de groupe…</string>
 </resources>

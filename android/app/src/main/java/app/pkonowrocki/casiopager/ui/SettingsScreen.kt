@@ -37,7 +37,6 @@ import app.pkonowrocki.casiopager.BuildConfig
 import app.pkonowrocki.casiopager.Pager
 import app.pkonowrocki.casiopager.log.DiagnosticsLink
 import app.pkonowrocki.casiopager.model.WatchAddress
-import app.pkonowrocki.casiopager.model.WatchButtonAction
 import java.time.DayOfWeek
 import java.time.LocalTime
 import java.time.format.TextStyle
@@ -98,16 +97,6 @@ fun SettingsScreen() {
         Section(stringResource(R.string.section_watch)) {
             val paired = WatchAddress.parse(s.watchAddress) != null
             Text(stringResource(if (paired) R.string.set_watch_state_paired else R.string.set_watch_state_not))
-            Text(stringResource(R.string.set_watch_button_title), style = MaterialTheme.typography.bodyMedium)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                WatchButtonAction.values().forEach { act ->
-                    FilterChip(
-                        selected = s.watchButtonAction == act,
-                        onClick = { Pager.update { it.copy(watchButtonAction = act) } },
-                        label = { Text(stringResource(watchButtonActionLabel(act))) },
-                    )
-                }
-            }
             // the raw address is for troubleshooting only, so it lives behind the same seven taps as diagnostics
             if (unlocked) AddressField(s.watchAddress) { a -> Pager.update { it.copy(watchAddress = a) } }
         }
@@ -151,13 +140,6 @@ fun SettingsScreen() {
 
 /** A short day name for the chips: up to three letters, without the trailing dot some locales add ("pon."). */
 internal fun dayLabel(d: DayOfWeek, locale: Locale): String = d.getDisplayName(TextStyle.SHORT, locale).trimEnd('.').take(3)
-
-private fun watchButtonActionLabel(a: WatchButtonAction): Int = when (a) {
-    WatchButtonAction.FIND_PHONE -> R.string.watch_btn_find_phone
-    WatchButtonAction.SNOOZE_30M -> R.string.watch_btn_snooze
-    WatchButtonAction.MEDIA_PLAY_PAUSE -> R.string.watch_btn_media
-    WatchButtonAction.NONE -> R.string.watch_btn_none
-}
 
 @Composable
 private fun Section(title: String, content: @Composable () -> Unit) {

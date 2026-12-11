@@ -1,5 +1,6 @@
 package app.pkonowrocki.casiopager.engine
 
+import app.pkonowrocki.casiopager.mapping.NotificationMapper
 import app.pkonowrocki.casiopager.model.AppMode
 import app.pkonowrocki.casiopager.model.AppRule
 import app.pkonowrocki.casiopager.model.Decision
@@ -34,8 +35,8 @@ fun isQuiet(q: QuietHours, now: LocalDateTime): Boolean {
 }
 
 private fun isGroupAllowed(s: Settings, e: IncomingEvent): Boolean {
-    val title = normalizeName(e.groupTitle ?: return false)
-    return title.isNotEmpty() && s.groupRules.any { it.app == e.app && normalizeName(it.group) == title }
+    val title = normalizeName(NotificationMapper.cleanGroupTitle(e.groupTitle) ?: return false)
+    return title.isNotEmpty() && s.groupRules.any { it.app == e.app && normalizeName(NotificationMapper.cleanGroupTitle(it.group) ?: "") == title }
 }
 
 class AlertEngine {

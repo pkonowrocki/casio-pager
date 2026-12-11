@@ -5,11 +5,14 @@ import androidx.compose.ui.res.stringResource
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas as AndroidCanvas
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,11 +22,15 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -39,6 +46,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.pkonowrocki.casiopager.Pager
@@ -63,6 +71,15 @@ fun appTitle(context: Context, app: String): String {
 
 @Composable
 fun RulesScreen() {
+    var showDecisions by remember { mutableStateOf(false) }
+    if (showDecisions) {
+        BackHandler { showDecisions = false }
+        Column {
+            OutlinedButton({ showDecisions = false }, Modifier.padding(start = 12.dp, top = 8.dp)) { Text(stringResource(R.string.log_back)) }
+            DecisionsScreen()
+        }
+        return
+    }
     val context = LocalContext.current
     val settings by Pager.settings.collectAsStateWithLifecycle()
     val seen by Pager.seen.collectAsStateWithLifecycle()
@@ -71,12 +88,24 @@ fun RulesScreen() {
     LaunchedEffect(removed) { if (removed != null) { delay(6_000); removed = null } }
     var open by remember { mutableStateOf(emptySet<String>()) }
     var othersOpen by remember { mutableStateOf(false) }
+    var query by remember { mutableStateOf("") }
+    val qNorm = normalizeName(query)
 
     val mentioned = settings.rules.map { it.app } + settings.appRules.map { it.app } + seen.map { it.app }
     fun hasSetting(a: String) = settings.appRules.any { it.app == a } || settings.rules.any { it.app == a }
     fun installed(pkg: String) = runCatching { context.packageManager.getApplicationInfo(pkg, 0) }.isSuccess
-    val others = otherApps(mentioned, { appTitle(context, it) }, ::hasSetting)
-    val messengers = moreMessengers(mentioned, ::installed) { appTitle(context, it) }
+    fun matchesQuery(app: String): Boolean {
+        if (qNorm.isEmpty()) return true
+        if (normalizeName(appTitle(context, app)).contains(qNorm) || normalizeName(app).contains(qNorm)) return true
+        if (settings.rules.any { it.app == app && normalizeName(it.sender).contains(qNorm) }) return true
+        if (settings.groupRules.any { it.app == app && normalizeName(it.group).contains(qNorm) }) return true
+        if (seen.any { it.app == app && normalizeName(it.sender).contains(qNorm) }) return true
+        if (seenGroups.any { it.app == app && normalizeName(it.group).contains(qNorm) }) return true
+        return false
+    }
+    val topApps = TOP_APPS.filter(::matchesQuery)
+    val others = otherApps(mentioned, { appTitle(context, it) }, ::hasSetting).filter(::matchesQuery)
+    val messengers = moreMessengers(mentioned, ::installed) { appTitle(context, it) }.filter(::matchesQuery)
 
     @Composable
     fun card(app: String) = AppCard(
@@ -85,7 +114,7 @@ fun RulesScreen() {
         settings = settings,
         seen = seen,
         seenGroups = seenGroups,
-        expanded = app in open,
+        expanded = app in open || (qNorm.isNotEmpty() && !normalizeName(appTitle(context, app)).contains(qNorm)),
         onToggle = { open = if (app in open) open - app else open + app },
         onRemove = { removed = it },
     )
@@ -106,9 +135,26 @@ fun RulesScreen() {
             }
         }
 
-        item { Text(stringResource(R.string.rules_title), style = MaterialTheme.typography.titleMedium) }
+        item {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(stringResource(R.string.rules_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                TextButton(onClick = { showDecisions = true }) { Text(stringResource(R.string.set_decisions)) }
+            }
+        }
         item { Hint(stringResource(R.string.rules_hint)) }
-        items(TOP_APPS, key = { it }) { app -> card(app) }
+        item {
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                placeholder = { Text(stringResource(R.string.rules_search_hint)) },
+                singleLine = true,
+                trailingIcon = if (query.isNotEmpty()) ({
+                    TextButton(onClick = { query = "" }) { Text("×") }
+                }) else null,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        items(topApps, key = { it }) { app -> card(app) }
 
         if (messengers.isNotEmpty()) {
             item { Text(stringResource(R.string.rules_more_messengers), style = MaterialTheme.typography.titleMedium) }
@@ -118,9 +164,9 @@ fun RulesScreen() {
         if (others.isNotEmpty()) {
             // many apps post notifications and most never matter: keep them folded unless one of them has a setting
             val customised = others.any { a -> settings.appRules.any { it.app == a } || settings.rules.any { it.app == a } }
-            val showOthers = othersOpen || customised
+            val showOthers = othersOpen || customised || qNorm.isNotEmpty()
             item {
-                TextButton(onClick = { othersOpen = !othersOpen }, enabled = !customised) {
+                TextButton(onClick = { othersOpen = !othersOpen }, enabled = !customised && qNorm.isEmpty()) {
                     Text(stringResource(R.string.rules_other_n, others.size) + if (showOthers) "  ▴" else "  ▾", style = MaterialTheme.typography.titleMedium)
                 }
             }
@@ -199,6 +245,11 @@ private fun ModeEditor(
                 }
                 if (people.isNotEmpty()) Text(stringResource(R.string.own_setting), style = MaterialTheme.typography.labelLarge)
                 people.forEach { r -> PersonRow(r, onRemove) }
+                QuickAddRow(stringResource(R.string.person_name_hint)) { name ->
+                    if (people.none { normalizeName(it.sender) == normalizeName(name) }) {
+                        Pager.update { c -> c.copy(rules = c.rules + Rule(app, name)) }
+                    }
+                }
                 Text(stringResource(R.string.recently_seen), style = MaterialTheme.typography.labelLarge)
                 SeenList(app, people, seen)
                 GroupSection(app, settings, seenGroups)
@@ -206,6 +257,11 @@ private fun ModeEditor(
             AppMode.PEOPLE -> {
                 if (people.isEmpty()) Hint(stringResource(R.string.hint_nobody))
                 people.forEach { r -> PersonRow(r, onRemove) }
+                QuickAddRow(stringResource(R.string.person_name_hint)) { name ->
+                    if (people.none { normalizeName(it.sender) == normalizeName(name) }) {
+                        Pager.update { c -> c.copy(rules = c.rules + Rule(app, name)) }
+                    }
+                }
                 Text(stringResource(R.string.recently_seen), style = MaterialTheme.typography.labelLarge)
                 SeenList(app, people, seen)
                 GroupSection(app, settings, seenGroups)
@@ -215,6 +271,7 @@ private fun ModeEditor(
 }
 
 /** Group chats are silent unless all groups are allowed in Settings or this chat is listed here. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun GroupSection(app: String, settings: Settings, seenGroups: List<SeenGroup>) {
     val allowed = groupsFor(settings.groupRules, app)
@@ -227,30 +284,66 @@ private fun GroupSection(app: String, settings: Settings, seenGroups: List<SeenG
             TextButton(onClick = { Pager.update { s -> s.copy(groupRules = s.groupRules - g) } }) { Text(stringResource(R.string.remove)) }
         }
     }
+    QuickAddRow(stringResource(R.string.group_name_hint)) { name ->
+        if (allowed.none { normalizeName(it.group) == normalizeName(name) }) {
+            Pager.update { c -> c.copy(groupRules = c.groupRules + GroupRule(app, name)) }
+        }
+    }
     if (suggestions.isNotEmpty()) {
         Text(stringResource(R.string.groups_seen), style = MaterialTheme.typography.labelLarge)
-        suggestions.forEach { g ->
-            Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
-                Row(
-                    Modifier.fillMaxWidth().padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Text(g.group, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                    OutlinedButton(onClick = { Pager.update { c -> c.copy(groupRules = c.groupRules + GroupRule(g.app, g.group)) } }) {
-                        Text(stringResource(R.string.groups_allow))
-                    }
-                }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            suggestions.forEach { g ->
+                AssistChip(
+                    onClick = { Pager.update { c -> c.copy(groupRules = c.groupRules + GroupRule(g.app, g.group)) } },
+                    label = { Text("+ ${g.group}") },
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SeenList(app: String, people: List<Rule>, seen: List<SeenSender>) {
+    val suggestions = seen.filter { s -> s.app == app && people.none { normalizeName(it.sender) == normalizeName(s.sender) } }
+    if (suggestions.isEmpty()) {
+        Hint(stringResource(R.string.hint_nothing_new))
+    } else {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            suggestions.forEach { s ->
+                AssistChip(
+                    onClick = { Pager.update { c -> c.copy(rules = c.rules + Rule(s.app, s.sender)) } },
+                    label = { Text("+ ${s.sender}") },
+                )
             }
         }
     }
 }
 
 @Composable
-private fun SeenList(app: String, people: List<Rule>, seen: List<SeenSender>) {
-    val suggestions = seen.filter { s -> s.app == app && people.none { normalizeName(it.sender) == normalizeName(s.sender) } }
-    if (suggestions.isEmpty()) Hint(stringResource(R.string.hint_nothing_new))
-    suggestions.forEach { s -> Suggestion(s) }
+private fun QuickAddRow(placeholder: String, onAdd: (String) -> Unit) {
+    var text by remember { mutableStateOf("") }
+    fun submit() {
+        val clean = text.trim()
+        if (clean.isNotEmpty()) {
+            onAdd(clean)
+            text = ""
+        }
+    }
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedTextField(
+            value = text,
+            onValueChange = { text = it },
+            placeholder = { Text(placeholder) },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { submit() }),
+            modifier = Modifier.weight(1f),
+        )
+        OutlinedButton(enabled = text.isNotBlank(), onClick = { submit() }) {
+            Text(stringResource(R.string.person_add))
+        }
+    }
 }
 
 private fun setAppRule(app: String, change: (AppRule) -> AppRule) =
@@ -324,20 +417,6 @@ private fun AppIcon(app: String) {
     }
     if (bmp != null) {
         Image(bmp, contentDescription = null, modifier = Modifier.size(36.dp).clip(RoundedCornerShape(8.dp)))
-    }
-}
-
-@Composable
-private fun Suggestion(s: SeenSender) {
-    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
-        Row(
-            Modifier.fillMaxWidth().padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Text(s.sender, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-            OutlinedButton(onClick = { Pager.update { c -> c.copy(rules = c.rules + Rule(s.app, s.sender)) } }) { Text(stringResource(R.string.person_add)) }
-        }
     }
 }
 
