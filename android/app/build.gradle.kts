@@ -12,8 +12,8 @@ android {
         targetSdk = 36
         // Bump both together before tagging v<versionName>. versionCode = major * 10000 + minor * 100 + patch.
         // Literal values on purpose: F-Droid reads them from this file. The release workflow checks them against the tag.
-        versionCode = 301
-        versionName = "0.3.1"
+        versionCode = 400
+        versionName = "0.4.0"
         // Loki push URL, from the LOKI_URL repository secret; empty means pushing is off until the user sets one
         buildConfigField("String", "LOKI_URL", "\"${System.getenv("LOKI_URL") ?: ""}\"")
     }

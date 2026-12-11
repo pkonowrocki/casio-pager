@@ -1,0 +1,4 @@
+- Obsługa połączeń zegarka z kind=0 oraz szybsze łączenie BLE po wykryciu zegarka, z reakcją na restart Bluetooth i weryfikacją keepalive.
+- Nowe opcje alertów: rytmy pisków (1x/2x/3x), szybka pauza (15 min / 1 godz.), pomijanie przy odblokowanym telefonie i powiadomienie o rozłączeniu.
+- Zakładka Zegarek: alarm 1 w zegarku, presety minutnika i 7-dniowy wykres kroków.
+- Nowy ekran Reguły z wyszukiwarką, ręcznym dodawaniem osób/grup, ikonami aplikacji i kompaktowymi chipami; deduplikacja grup WhatsAppa z licznikiem wiadomości.

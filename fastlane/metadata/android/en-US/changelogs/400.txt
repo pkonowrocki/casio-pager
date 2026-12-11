@@ -1,0 +1,4 @@
+- Recognise watch connection kind 0 as a held link and switch to fast direct BLE connect on presence wake, with clean Bluetooth restart recovery and verified keepalive.
+- Add beep patterns (1x/2x/3x), quick Pause/Snooze (15 min / 1 h), skip-when-unlocked, and disconnect notification.
+- Add Watch Alarm 1 card, quick timer presets, and a 7-day steps bar chart on the Watch tab.
+- Redesign Rules with search, manual person/group add, app icons, and compact chips; strip WhatsApp unread-count suffixes from group titles.

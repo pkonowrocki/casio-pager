@@ -6,6 +6,27 @@ The Android `versionCode` is `major * 10000 + minor * 100 + patch` (0.3.0 is 300
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-11
+
+More reliable Bluetooth reconnection, richer alert controls, watch alarm support, and a cleaner Rules and Status UI.
+
+### Added
+- **Beep patterns** (`1×`, `2×`, `3×` beeps) per person and per app so important contacts stand out by ear.
+- **Pause / Snooze** controls (`15 min`, `1 h`) right on Status; calls and VIP rules still get through.
+- **Skip alerts while phone is unlocked** and **notify on phone when the watch disconnects** toggles in Settings.
+- **Watch alarm 1** (`0x15`) read and write card on the Watch tab.
+- **Quick timer presets** (`3`, `5`, `10`, `15`, `25 min`) and a **7-day steps bar chart** on the Watch tab.
+- **Redesigned Rules screen**: top search bar, quick link to Recent decisions, manual add for people and groups, app icons, and compact one-tap suggestion chips.
+
+### Changed
+- **Status screen**: single retro-inspired Hero Card when linked showing live duration, today's steps, and last alert.
+- **Hybrid BLE connect**: passive `autoConnect` while idle, switching immediately to a fast direct connect when `PresenceService` detects the watch advertising, plus clean recovery on Bluetooth adapter off/on and verified keepalive replies.
+- Duplicate `CompanionDeviceManager` associations are cleaned up automatically when pairing.
+
+### Fixed
+- Watch connection `kind = 0` (observed on ABL-100WE long-press) is now recognised as a held link alongside `kind = 1`.
+- WhatsApp group chat unread-count suffixes (e.g. `(14 messages)`) are stripped when mapping, matching, and loading seen groups so the same chat no longer appears repeatedly.
+
 ## [0.3.1] - 2026-10-19
 
 A packaging release for F-Droid; no change in behaviour.
