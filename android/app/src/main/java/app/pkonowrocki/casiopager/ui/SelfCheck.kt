@@ -35,7 +35,7 @@ data class CheckResult(
 
 /** The single most important thing that stops alerts, or "all good". Pure, so it is unit-tested. */
 object SelfCheck {
-    fun linked(link: LinkState) = link is LinkState.Held && (link.kind == null || link.kind == 1)
+    fun linked(link: LinkState) = link is LinkState.Held && link.staysHeld
 
     fun check(i: CheckInput): CheckResult = when {
         !i.bluetoothOn -> CheckResult(

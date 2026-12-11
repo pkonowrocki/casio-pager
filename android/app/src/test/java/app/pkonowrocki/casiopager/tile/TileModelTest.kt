@@ -41,6 +41,7 @@ class TileModelTest {
 
     @Test fun aShortSessionIsNotActive() {
         assertFalse(TileModel.of(good.copy(link = LinkState.Held(3)), 0, min).active)
+        assertTrue(TileModel.of(good.copy(link = LinkState.Held(0)), 0, min).active)
     }
 
     @Test fun blockingProblemsSayWhatIsMissing() {

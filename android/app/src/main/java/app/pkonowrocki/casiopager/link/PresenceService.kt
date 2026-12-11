@@ -19,7 +19,10 @@ class PresenceService : CompanionDeviceService() {
             PagerLog.i("presence: Bluetooth permission not granted, not starting")
             return
         }
-        ContextCompat.startForegroundService(this, Intent(this, WatchLinkService::class.java))
+        ContextCompat.startForegroundService(
+            this,
+            Intent(this, WatchLinkService::class.java).setAction(WatchLinkService.ACTION_WATCH_APPEARED),
+        )
     }
 
     @Deprecated("kept for API 31-35")

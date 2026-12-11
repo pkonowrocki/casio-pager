@@ -42,6 +42,7 @@ connect request (`connectGatt` with `autoConnect`) picks it up within a second. 
 
 | kind | Trigger | Behaviour |
 |------|---------|-----------|
+| `00` | long-press of the connect button (observed on a second ABL-100WE, 2026-12-11) | holds as long as the keepalive is answered (seen: 5+ min) |
 | `01` | long-press of the connect button | holds as long as the keepalive is answered (seen: minutes to 4.4 hours) |
 | `03` | the watch's automatic windows at 00:30, 06:30, 12:30 and 18:30 | the watch hangs up as soon as setup and the time write are done (about 8 s) |
 | `04` | a short press of the search/connect button | same as `03` |

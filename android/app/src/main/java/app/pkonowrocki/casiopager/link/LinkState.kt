@@ -10,7 +10,10 @@ sealed interface LinkState {
     data object NotPaired : LinkState
     data object Connecting : LinkState
     data object Initialising : LinkState
-    data class Held(val kind: Int?) : LinkState
+    data class Held(val kind: Int?) : LinkState {
+        /** Kinds 3 (auto time) and 4 (short press) close within seconds; 0, 1 and unknown stay held. */
+        val staysHeld: Boolean get() = kind == null || kind == 0 || kind == 1
+    }
     data object Lost : LinkState
 }
 

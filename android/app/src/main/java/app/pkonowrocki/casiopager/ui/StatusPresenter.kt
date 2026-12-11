@@ -22,12 +22,14 @@ object StatusPresenter {
         LinkState.Connecting -> StatusView(StatusLevel.WAITING, R.string.status_waiting_title, R.string.status_waiting_hint)
         LinkState.Initialising -> StatusView(StatusLevel.WAITING, R.string.status_connecting_title, R.string.status_connecting_hint)
         LinkState.Lost -> StatusView(StatusLevel.BAD, R.string.status_lost_title, R.string.status_lost_hint)
-        is LinkState.Held ->
-            if (state.kind == null || state.kind == 1) {
+        is LinkState.Held -> {
+            val kind = state.kind
+            if (state.staysHeld || kind == null) {
                 if (since == null) StatusView(StatusLevel.GOOD, R.string.status_linked_title, R.string.status_linked_hint)
                 else StatusView(StatusLevel.GOOD, R.string.status_linked_title, R.string.status_linked_hint_since, listOf(since))
             } else {
-                StatusView(StatusLevel.WAITING, R.string.status_short_title, R.string.status_short_hint, listOf(state.kind))
+                StatusView(StatusLevel.WAITING, R.string.status_short_title, R.string.status_short_hint, listOf(kind))
             }
+        }
     }
 }

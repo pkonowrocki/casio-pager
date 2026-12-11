@@ -42,6 +42,8 @@ class WatchLinkService : Service(), AlertSink, WatchControl {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var job: Job? = null
     @Volatile private var session: WatchSession? = null
+    @Volatile private var pendingPassiveClient: GattClient? = null
+    @Volatile private var wantDirectConnect = false
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -75,9 +77,18 @@ class WatchLinkService : Service(), AlertSink, WatchControl {
         Pager.link = this
         Pager.control = this
         PagerLog.i("service started")
+        val appeared = intent?.action == ACTION_WATCH_APPEARED
         if (job?.isActive != true) {
+            if (appeared) wantDirectConnect = true
             job = scope.launch { runLoop() }
             LokiPusher.start(scope)
+        } else if (appeared) {
+            val passive = pendingPassiveClient
+            if (passive != null && !passive.isConnected) {
+                PagerLog.i("presence: switching to direct connect")
+                wantDirectConnect = true
+                passive.abortPending()
+            }
         }
         return START_STICKY
     }
@@ -160,12 +171,22 @@ class WatchLinkService : Service(), AlertSink, WatchControl {
                 delay(5_000)
                 continue
             }
+            val direct = wantDirectConnect.also { wantDirectConnect = false }
             var client: GattClient? = null
             try {
                 val adapter = getSystemService(BluetoothManager::class.java).adapter
                 val c = GattClient(this, adapter.getRemoteDevice(address)).also { client = it }
                 Pager.linkState.value = LinkState.Connecting
-                c.connect()
+                if (!direct) pendingPassiveClient = c
+                val connected = try {
+                    c.connect(autoConnect = !direct)
+                } finally {
+                    if (pendingPassiveClient === c) pendingPassiveClient = null
+                }
+                if (!connected) {
+                    if (wantDirectConnect) continue
+                    error("gatt not ready")
+                }
                 c.enableNotifications(Gatt.DATA, *Gatt.NOTIFY_ONLY.toTypedArray())
                 Pager.linkState.value = LinkState.Initialising
                 val s = WatchSession(c)
@@ -173,13 +194,14 @@ class WatchLinkService : Service(), AlertSink, WatchControl {
                 val init = s.initialise()
                 if (!init.ok) error("init failed: the link closed during setup")
                 Pager.recordClockSync(System.currentTimeMillis())
-                Pager.linkState.value = LinkState.Held(init.kind)
+                val held = LinkState.Held(init.kind)
+                Pager.linkState.value = held
                 Pager.linkSinceMs.value = System.currentTimeMillis()
-                startInForeground(if (init.kind == 1) getString(R.string.fg_linked) else getString(R.string.fg_linked_short, init.kind))
+                startInForeground(if (held.staysHeld) getString(R.string.fg_linked) else getString(R.string.fg_linked_short, init.kind))
                 PagerLog.i("link held kind=${init.kind} initTimeouts=${init.timeouts}")
                 val heldSince = System.currentTimeMillis()
                 var lastStepsMs = heldSince // the read right after the link counts as the first one
-                if (init.kind == 1) {
+                if (held.staysHeld) {
                     syncSteps(s, "steps sync")
                 } else if (c.closed.isCompleted) {
                     PagerLog.i("window lifelog skipped, link already closed") // learning whether a read fits in the ~8 s window
@@ -226,9 +248,10 @@ class WatchLinkService : Service(), AlertSink, WatchControl {
         ServiceCompat.startForeground(this, 1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
     }
 
-    private companion object {
-        const val CHANNEL = "link"
-        const val KEEPALIVE_MS = 150_000L
-        const val STEPS_EVERY_MS = 20 * 60_000L // ponytail: fixed 20 min, a setting if anyone asks
+    companion object {
+        const val ACTION_WATCH_APPEARED = "app.pkonowrocki.casiopager.WATCH_APPEARED"
+        private const val CHANNEL = "link"
+        private const val KEEPALIVE_MS = 150_000L
+        private const val STEPS_EVERY_MS = 20 * 60_000L // ponytail: fixed 20 min, a setting if anyone asks
     }
 }

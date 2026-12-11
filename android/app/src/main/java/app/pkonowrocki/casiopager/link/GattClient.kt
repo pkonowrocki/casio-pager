@@ -25,6 +25,8 @@ class GattClient(private val ctx: Context, private val device: BluetoothDevice) 
     private var gatt: BluetoothGatt? = null
     private val ready = CompletableDeferred<Boolean>()
     val closed = CompletableDeferred<Int>()
+    @Volatile var isConnected: Boolean = false
+        private set
     private val replies = Channel<ByteArray>(Channel.UNLIMITED)
     private val bulk = Channel<ByteArray>(Channel.UNLIMITED) // characteristic 24: the Life Log blob arrives here
     private val lock = Mutex()
@@ -33,8 +35,12 @@ class GattClient(private val ctx: Context, private val device: BluetoothDevice) 
 
     private val callback = object : BluetoothGattCallback() {
         override fun onConnectionStateChange(g: BluetoothGatt, status: Int, newState: Int) {
-            if (newState == BluetoothProfile.STATE_CONNECTED) g.discoverServices()
-            else if (newState == BluetoothProfile.STATE_DISCONNECTED) {
+            PagerLog.i("gatt state=$newState status=$status") // codes only, no addresses
+            if (newState == BluetoothProfile.STATE_CONNECTED) {
+                isConnected = true
+                g.discoverServices()
+            } else if (newState == BluetoothProfile.STATE_DISCONNECTED) {
+                isConnected = false
                 ready.complete(false)
                 closed.complete(status)
             }
@@ -68,10 +74,18 @@ class GattClient(private val ctx: Context, private val device: BluetoothDevice) 
         }
     }
 
-    /** autoConnect = true: the stack connects as soon as the watch advertises (a long-press on the watch). */
-    suspend fun connect() {
-        gatt = device.connectGatt(ctx, true, callback, BluetoothDevice.TRANSPORT_LE)
-        check(ready.await()) { "gatt not ready" }
+    /**
+     * Connects over LE. `autoConnect = true` waits passively without timing out; `autoConnect = false` runs a fast
+     * direct connect when the watch was just seen advertising (e.g. from [PresenceService]).
+     */
+    suspend fun connect(autoConnect: Boolean = true): Boolean {
+        gatt = device.connectGatt(ctx, autoConnect, callback, BluetoothDevice.TRANSPORT_LE)
+        return ready.await()
+    }
+
+    /** Aborts a still-waiting connect attempt so the service can immediately switch to a direct connect. */
+    fun abortPending() {
+        ready.complete(false)
     }
 
     suspend fun enableNotifications(vararg uuids: String) {

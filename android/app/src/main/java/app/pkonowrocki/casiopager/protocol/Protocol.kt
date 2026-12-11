@@ -35,7 +35,7 @@ object Packets {
 object Replies {
     fun opcode(p: ByteArray): Int? = p.firstOrNull()?.toInt()?.and(0xFF)
 
-    /** Reply to opcode 0x10: 1 = long-press session (held), 3 = auto time, 4 = button (watch closes it). */
+    /** Reply to opcode 0x10: 0 or 1 = held long-press session, 3 = auto time, 4 = short button (watch closes it). */
     fun connectionKind(p: ByteArray): Int? =
         if (p.size > 8 && opcode(p) == 0x10) p[8].toInt() and 0xFF else null
 }

@@ -75,8 +75,9 @@ class SelfCheckTest {
         assertEquals(R.string.check_linking_title, SelfCheck.check(good.copy(link = LinkState.Initialising)).title)
     }
 
-    @Test fun aHeldLinkOfUnknownKindCountsAsLinked() {
+    @Test fun aHeldLinkOfUnknownOrZeroKindCountsAsLinked() {
         assertNull(SelfCheck.check(good.copy(link = LinkState.Held(null))).problem)
+        assertNull(SelfCheck.check(good.copy(link = LinkState.Held(0))).problem)
     }
 
     @Test fun blockingProblemsAreRedAndWaitingOnesAreAmber() {

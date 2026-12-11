@@ -14,10 +14,16 @@ class StatusPresenterTest {
         assertEquals(listOf<Any>("22:00"), v.hintArgs)
     }
 
-    @Test fun aHeldLinkWithUnknownKindIsStillGood() {
-        val v = StatusPresenter.present(LinkState.Held(null), since = null)
-        assertEquals(StatusLevel.GOOD, v.level)
-        assertEquals(R.string.status_linked_hint, v.hint)
+    @Test fun aHeldLinkWithKindZeroOrUnknownIsStillGood() {
+        val vNull = StatusPresenter.present(LinkState.Held(null), since = null)
+        assertEquals(StatusLevel.GOOD, vNull.level)
+        assertEquals(R.string.status_linked_hint, vNull.hint)
+
+        val vZero = StatusPresenter.present(LinkState.Held(0), since = "12:44")
+        assertEquals(StatusLevel.GOOD, vZero.level)
+        assertEquals(R.string.status_linked_title, vZero.title)
+        assertEquals(R.string.status_linked_hint_since, vZero.hint)
+        assertEquals(listOf<Any>("12:44"), vZero.hintArgs)
     }
 
     @Test fun aShortButtonSessionIsNotShownAsLinked() {
