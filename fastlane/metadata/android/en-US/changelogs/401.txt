@@ -1,0 +1,2 @@
+- Add a Watch clock card with a "Sync from phone" button on the Watch tab to update the watch's time on demand.
+- Automatically sync the watch's clock when the phone's time or time zone changes while linked.

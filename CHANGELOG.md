@@ -6,6 +6,12 @@ The Android `versionCode` is `major * 10000 + minor * 100 + patch` (0.3.0 is 300
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-16
+
+### Added
+- **Watch clock sync card** on the Watch tab with a **Sync from phone** button to update the watch's date and time on demand while linked.
+- Automatic clock sync when the phone's time or time zone changes during a held link.
+
 ## [0.4.0] - 2026-12-11
 
 More reliable Bluetooth reconnection, richer alert controls, watch alarm support, and a cleaner Rules and Status UI.

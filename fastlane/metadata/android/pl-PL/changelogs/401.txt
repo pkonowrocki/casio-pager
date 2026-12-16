@@ -1,0 +1,2 @@
+- Dodano kartę „Czas w zegarku” z przyciskiem „Aktualizuj z telefonu” w zakładce Zegarek, aby ręcznie zsynchronizować godzinę z telefonem.
+- Automatyczna synchronizacja godziny w zegarku przy zmianie czasu lub strefy czasowej telefonu podczas połączenia.
