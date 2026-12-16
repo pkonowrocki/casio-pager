@@ -238,4 +238,10 @@
     <string name="rules_search_hint">Szukaj aplikacji, osób lub grup…</string>
     <string name="person_name_hint">Dodaj osobę po nazwie…</string>
     <string name="group_name_hint">Dodaj nazwę czatu grupowego…</string>
+    <string name="clock_sync_title">Czas w zegarku</string>
+    <string name="clock_sync_action">Aktualizuj z telefonu</string>
+    <string name="clock_sync_syncing">Aktualizowanie…</string>
+    <string name="clock_sync_ok">Wysłano aktualną godzinę z telefonu do zegarka.</string>
+    <string name="clock_sync_fail">Nie udało się zaktualizować godziny w zegarku.</string>
+    <string name="clock_sync_hint">Ustawia w zegarku bieżącą datę i godzinę z telefonu. Synchronizuje się też automatycznie przy każdym połączeniu.</string>
 </resources>

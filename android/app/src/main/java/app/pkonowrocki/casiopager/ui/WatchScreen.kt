@@ -70,7 +70,7 @@ fun WatchScreen() {
         Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        ClockSyncLine()
+        ClockSyncCard(held)
         val s = settings
         when {
             !held -> Hint(stringResource(R.string.watch_link_first))

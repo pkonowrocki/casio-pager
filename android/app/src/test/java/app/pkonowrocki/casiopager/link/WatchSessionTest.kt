@@ -55,9 +55,18 @@ class WatchSessionTest {
     }
 
     @Test fun failedWritesReturnFalse() = runTest {
-        val s = WatchSession(FakePort(writeOk = false))
+        val s = WatchSession(FakePort(writeOk = false), { FIXED })
         assertFalse(s.alert())
         assertFalse(s.keepalive())
+        assertFalse(s.syncTime())
+    }
+
+    @Test fun syncTimeWritesCurrentTimeToDataCharacteristic() = runTest {
+        val port = FakePort()
+        assertTrue(WatchSession(port, { FIXED }).syncTime())
+        val write = port.writes.single()
+        assertEquals(Gatt.DATA, write.first)
+        assertEquals("09ea070a0d0f3702027001", write.second.joinToString("") { "%02x".format(it) })
     }
 
     @Test fun keepaliveIsARequestFor11AndChecksReply() = runTest {

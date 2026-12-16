@@ -236,4 +236,10 @@
     <string name="rules_search_hint">Rechercher applis, contacts ou groupes…</string>
     <string name="person_name_hint">Ajouter une personne par nom…</string>
     <string name="group_name_hint">Ajouter un nom de groupe…</string>
+    <string name="clock_sync_title">Heure de la montre</string>
+    <string name="clock_sync_action">Synchroniser avec le téléphone</string>
+    <string name="clock_sync_syncing">Synchronisation…</string>
+    <string name="clock_sync_ok">Heure du téléphone envoyée à la montre.</string>
+    <string name="clock_sync_fail">Impossible de mettre à jour l’heure de la montre.</string>
+    <string name="clock_sync_hint">Règle la montre sur la date et l’heure du téléphone. Se synchronise aussi automatiquement à chaque connexion.</string>
 </resources>

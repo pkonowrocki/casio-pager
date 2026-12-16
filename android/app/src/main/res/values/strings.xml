@@ -234,4 +234,10 @@
     <string name="rules_search_hint">Search apps, people or groups…</string>
     <string name="person_name_hint">Add person by name…</string>
     <string name="group_name_hint">Add group chat name…</string>
+    <string name="clock_sync_title">Watch clock</string>
+    <string name="clock_sync_action">Sync from phone</string>
+    <string name="clock_sync_syncing">Syncing…</string>
+    <string name="clock_sync_ok">Phone time sent to the watch.</string>
+    <string name="clock_sync_fail">Could not update the watch’s clock.</string>
+    <string name="clock_sync_hint">Sets the watch to the phone’s current date and time. Also syncs automatically on every connect.</string>
 </resources>

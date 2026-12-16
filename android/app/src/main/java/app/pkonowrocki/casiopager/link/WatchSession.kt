@@ -51,12 +51,15 @@ class WatchSession(
                 InitStep.WriteName ->
                     if (!port.write(Gatt.DATA, Packets.watchName, false)) return InitResult(kind, timeouts, ok = false)
                 InitStep.WriteTime ->
-                    if (!port.write(Gatt.DATA, Packets.timeWrite(clock()), false)) return InitResult(kind, timeouts, ok = false)
+                    if (!syncTime()) return InitResult(kind, timeouts, ok = false)
             }
             delay(STEP_GAP_MS)
         }
         return InitResult(kind, timeouts)
     }
+
+    /** Writes the phone's current local date and time (opcode 0x09) to the watch. */
+    suspend fun syncTime(): Boolean = port.write(Gatt.DATA, Packets.timeWrite(clock()), false)
 
     suspend fun keepalive(): Boolean =
         port.write(Gatt.REQUEST, Packets.keepalive, true) && port.awaitReply(0x11, REPLY_TIMEOUT_MS) != null

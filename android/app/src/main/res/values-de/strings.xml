@@ -234,4 +234,10 @@
     <string name="rules_search_hint">Apps, Personen oder Gruppen suchen…</string>
     <string name="person_name_hint">Person nach Name hinzufügen…</string>
     <string name="group_name_hint">Gruppenchat-Name hinzufügen…</string>
+    <string name="clock_sync_title">Uhrzeit</string>
+    <string name="clock_sync_action">Vom Telefon übernehmen</string>
+    <string name="clock_sync_syncing">Synchronisiere…</string>
+    <string name="clock_sync_ok">Uhrzeit vom Telefon an die Uhr gesendet.</string>
+    <string name="clock_sync_fail">Uhrzeit konnte nicht aktualisiert werden.</string>
+    <string name="clock_sync_hint">Stellt die Uhr auf das aktuelle Datum und die Uhrzeit des Telefons. Synchronisiert auch automatisch bei jeder Verbindung.</string>
 </resources>

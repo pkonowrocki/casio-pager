@@ -29,6 +29,7 @@ interface WatchControl {
     suspend fun changeConnection(change: (ConnectionSettings) -> ConnectionSettings): ConnectionSettings?
     suspend fun readAlarm(): AlarmRecord?
     suspend fun changeAlarm(change: (AlarmRecord) -> AlarmRecord): AlarmRecord?
+    suspend fun syncTime(): Boolean
 }
 
 interface AlertSink {

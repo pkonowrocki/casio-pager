@@ -78,11 +78,29 @@ class WatchLinkService : Service(), AlertSink, WatchControl {
         }
     }
 
+    private val timeState = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (heldSession() != null) {
+                PagerLog.i("phone time changed, syncing")
+                scope.launch { syncTime() }
+            }
+        }
+    }
+
     override fun onCreate() {
         super.onCreate()
         Pager.init(this)
         ContextCompat.registerReceiver(
             this, bluetoothState, IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED), ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
+        ContextCompat.registerReceiver(
+            this,
+            timeState,
+            IntentFilter().apply {
+                addAction(Intent.ACTION_TIME_CHANGED)
+                addAction(Intent.ACTION_TIMEZONE_CHANGED)
+            },
+            ContextCompat.RECEIVER_NOT_EXPORTED,
         )
     }
 
@@ -119,6 +137,7 @@ class WatchLinkService : Service(), AlertSink, WatchControl {
         PagerLog.i("service stopped")
         stopFindPhone()
         runCatching { unregisterReceiver(bluetoothState) }
+        runCatching { unregisterReceiver(timeState) }
         Pager.link = null
         Pager.control = null
         Pager.linkState.value = LinkState.Idle
@@ -193,6 +212,14 @@ class WatchLinkService : Service(), AlertSink, WatchControl {
     override suspend fun changeAlarm(change: (AlarmRecord) -> AlarmRecord): AlarmRecord? {
         val s = heldSession() ?: return null
         return s.changeAlarm(change).also { PagerLog.i("watch15 changed, now " + (it?.toPacket()?.toHex() ?: "FAILED")) }
+    }
+
+    override suspend fun syncTime(): Boolean {
+        val s = heldSession() ?: return false
+        return s.syncTime().also { ok ->
+            PagerLog.i("time sync " + if (ok) "ok" else "failed")
+            if (ok) Pager.recordClockSync(System.currentTimeMillis())
+        }
     }
 
     private fun handleWatchButton(start: Boolean) {

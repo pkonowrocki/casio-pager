@@ -236,4 +236,10 @@
     <string name="rules_search_hint">Buscar apps, personas o grupos…</string>
     <string name="person_name_hint">Añadir persona por nombre…</string>
     <string name="group_name_hint">Añadir nombre de grupo…</string>
+    <string name="clock_sync_title">Hora del reloj</string>
+    <string name="clock_sync_action">Sincronizar con el teléfono</string>
+    <string name="clock_sync_syncing">Sincronizando…</string>
+    <string name="clock_sync_ok">Hora del teléfono enviada al reloj.</string>
+    <string name="clock_sync_fail">No se pudo actualizar la hora del reloj.</string>
+    <string name="clock_sync_hint">Ajusta el reloj a la fecha y hora actuales del teléfono. También se sincroniza automáticamente en cada conexión.</string>
 </resources>
